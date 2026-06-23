@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Leave{% endblock %}
+{% block page_title %}<i class="bi bi-calendar-x me-2"></i>Leave Management{% endblock %}
+
+{% block content %}
+
+<!-- Leave Balances -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card green">
+            <div class="stat-value">{{ annual_balance }}</div>
+            <div class="stat-label"><i class="bi bi-calendar-check me-1"></i>Annual leave days</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card blue">
+            <div class="stat-value">{{ sick_balance }}</div>
+            <div class="stat-label"><i class="bi bi-heart-pulse me-1"></i>Sick leave days</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card amber">
+            <div class="stat-value">
+                {{ leave_history | selectattr('status','equalto','pending') | list | length }}
+            </div>
+            <div class="stat-label"><i class="bi bi-hourglass me-1"></i>Pending requests</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card red">
+            <div class="stat-value">
+                {{ leave_history | selectattr('status','equalto','approved') | list | length }}
+            </div>
+            <div class="stat-label"><i class="bi bi-check-circle me-1"></i>Approved this year</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Apply for Leave -->
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-send me-2 text-primary"></i>Apply for Leave
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('employee.leave') }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Leave Type</label>
+                        <select name="leave_type" class="form-select" required>
+                            <option value="">-- Select type --</option>
+                            <option value="Annual leave">Annual leave</option>
+                            <option value="Sick leave">Sick leave</option>
+                            <option value="Compassionate leave">Compassionate leave</option>
+                            <option value="Unpaid leave">Unpaid leave</option>
+                            <option value="Study leave">Study leave</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Start Date</label>
+                        <input type="date" name="start_date" class="form-control"
+                               required id="startDate" onchange="calcDays()">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">End Date</label>
+                        <input type="date" name="end_date" class="form-control"
+                               required id="endDate" onchange="calcDays()">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Number of Days</label>
+                        <input type="text" class="form-control bg-light"
+                               id="numDays" value="—" readonly>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Reason</label>
+                        <textarea name="reason" class="form-control" rows="3"
+                                  placeholder="Brief reason for leave request..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-send me-2"></i>Submit Leave Request
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave History -->
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-clock-history me-2 text-secondary"></i>Leave History
+            </div>
+            <div class="card-body p-0">
+                {% if leave_history %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Type</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Days</th>
+                                <th>Status</th>
+                                <th>Comment</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leave in leave_history %}
+                            <tr>
+                                <td class="ps-4 fw-semibold" style="font-size:0.88rem;">
+                                    {{ leave.leave_type }}
+                                </td>
+                                <td style="font-size:0.88rem;">
+                                    {{ leave.start_date.strftime('%d %b %Y') }}
+                                </td>
+                                <td style="font-size:0.88rem;">
+                                    {{ leave.end_date.strftime('%d %b %Y') }}
+                                </td>
+                                <td>
+                                    <span class="fw-semibold">{{ leave.days }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ leave.status }}">
+                                        {{ leave.status | capitalize }}
+                                    </span>
+                                </td>
+                                <td style="font-size:0.82rem; color:#6c757d;">
+                                    {{ leave.manager_comment or '—' }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar-x" style="font-size:3rem;"></i>
+                    <p class="mt-3 mb-0">No leave requests yet.</p>
+                    <p style="font-size:0.88rem;">
+                        Use the form to submit your first request.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function calcDays() {
+    const start = document.getElementById('startDate').value;
+    const end   = document.getElementById('endDate').value;
+    if (start && end) {
+        const s = new Date(start);
+        const e = new Date(end);
+        if (e >= s) {
+            const diff = Math.round((e - s) / (1000 * 60 * 60 * 24)) + 1;
+            document.getElementById('numDays').value = diff + ' day(s)';
+        } else {
+            document.getElementById('numDays').value = 'Invalid range';
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2 me-2"></i>Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card green">
+            <div class="stat-value">{{ today_hours }}h</div>
+            <div class="stat-label"><i class="bi bi-clock me-1"></i>Today's hours</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card blue">
+            <div class="stat-value">{{ week_hours }}h</div>
+            <div class="stat-label"><i class="bi bi-calendar-week me-1"></i>This week</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card amber">
+            <div class="stat-value">{{ current_user.annual_leave_balance }}</div>
+            <div class="stat-label"><i class="bi bi-calendar-x me-1"></i>Annual leave days</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card red">
+            <div class="stat-value">{{ pending_leaves }}</div>
+            <div class="stat-label"><i class="bi bi-hourglass-split me-1"></i>Pending requests</div>
+        </div>
+    </div>
+</div>
+
+<!-- Clock In/Out Panel -->
+<div class="row g-3 mb-4">
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center py-3">
+                <span><i class="bi bi-clock me-2 text-success"></i>Clock In / Out</span>
+                <span class="badge {% if clock_record and clock_record.clock_in and not clock_record.clock_out %}bg-success{% else %}bg-secondary{% endif %}">
+                    {% if clock_record and clock_record.clock_in and not clock_record.clock_out %}
+                        Clocked In
+                    {% else %}
+                        Not Clocked In
+                    {% endif %}
+                </span>
+            </div>
+            <div class="card-body text-center py-4">
+                <div class="clock-display mb-2" id="liveClock">--:--:--</div>
+                <p class="text-muted mb-4">
+                    {{ today.strftime('%A, %d %B %Y') }}
+                </p>
+
+                {% if clock_record and clock_record.clock_in and not clock_record.clock_out %}
+                    <p class="text-success mb-3">
+                        <i class="bi bi-check-circle-fill me-1"></i>
+                        Clocked in at <strong>{{ clock_record.clock_in.strftime('%H:%M') }}</strong>
+                    </p>
+                    <form method="POST" action="{{ url_for('employee.clock_out') }}">
+                        <button type="submit" class="btn btn-danger btn-lg px-5">
+                            <i class="bi bi-stop-circle me-2"></i>Clock Out
+                        </button>
+                    </form>
+                {% elif clock_record and clock_record.clock_out %}
+                    <p class="text-muted mb-3">
+                        <i class="bi bi-check2-all me-1"></i>
+                        Worked <strong>{{ clock_record.hours_worked }}h</strong>
+                        ({{ clock_record.clock_in.strftime('%H:%M') }} –
+                         {{ clock_record.clock_out.strftime('%H:%M') }})
+                    </p>
+                    <button class="btn btn-secondary btn-lg px-5" disabled>
+                        <i class="bi bi-check-circle me-2"></i>Done for today
+                    </button>
+                {% else %}
+                    <p class="text-muted mb-3">You haven't clocked in yet today.</p>
+                    <form method="POST" action="{{ url_for('employee.clock_in') }}">
+                        <button type="submit" class="btn btn-primary btn-lg px-5">
+                            <i class="bi bi-play-circle me-2"></i>Clock In
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header py-3">
+                <i class="bi bi-person-circle me-2 text-primary"></i>My Profile
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div style="width:52px;height:52px;border-radius:50%;background:#1D9E75;
+                                display:flex;align-items:center;justify-content:center;
+                                color:#fff;font-size:1.3rem;font-weight:700;flex-shrink:0;">
+                        {{ current_user.full_name[0] }}
+                    </div>
+                    <div class="ms-3">
+                        <div class="fw-semibold">{{ current_user.full_name }}</div>
+                        <div class="text-muted" style="font-size:0.85rem;">{{ current_user.email }}</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="row g-2" style="font-size:0.88rem;">
+                    <div class="col-6">
+                        <span class="text-muted">Department</span><br>
+                        <strong>{{ current_user.department }}</strong>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted">Role</span><br>
+                        <strong>{{ current_user.role | capitalize }}</strong>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <span class="text-muted">Annual leave</span><br>
+                        <strong>{{ current_user.annual_leave_balance }} days</strong>
+                    </div>
+                    <div class="col-6 mt-2">
+                        <span class="text-muted">Sick leave</span><br>
+                        <strong>{{ current_user.sick_leave_balance }} days</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Links -->
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-lightning me-2 text-warning"></i>Quick Actions
+            </div>
+            <div class="card-body d-flex gap-3 flex-wrap">
+                <a href="{{ url_for('employee.timesheet') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-calendar-week me-2"></i>View Timesheet
+                </a>
+                <a href="{{ url_for('employee.tasks') }}" class="btn btn-outline-success">
+                    <i class="bi bi-check2-square me-2"></i>Log Tasks
+                </a>
+                <a href="{{ url_for('employee.leave') }}" class="btn btn-outline-warning">
+                    <i class="bi bi-calendar-x me-2"></i>Apply for Leave
+                </a>
+                <a href="{{ url_for('export.export_csv') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-download me-2"></i>Export CSV
+                </a>
+                <a href="{{ url_for('export.export_pdf') }}" class="btn btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf me-2"></i>Export PDF
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('liveClock').textContent = h + ':' + m + ':' + s;
+}
+setInterval(updateClock, 1000);
+updateClock();
+</script>
+{% endblock %}

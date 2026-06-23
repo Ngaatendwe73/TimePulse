@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% block title %}Manager Dashboard{% endblock %}
+{% block page_title %}<i class="bi bi-shield-check me-2"></i>Manager Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card blue">
+            <div class="stat-value">{{ pending_timesheets }}</div>
+            <div class="stat-label"><i class="bi bi-calendar-check me-1"></i>Timesheets pending</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card amber">
+            <div class="stat-value">{{ pending_leaves }}</div>
+            <div class="stat-label"><i class="bi bi-calendar-x me-1"></i>Leave requests pending</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card green">
+            <div class="stat-value">
+                {% if team_status %}{{ team_status | length }}{% else %}—{% endif %}
+            </div>
+            <div class="stat-label"><i class="bi bi-people me-1"></i>Total employees</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="card">
+    <div class="card-header p-0">
+        <ul class="nav nav-tabs card-header-tabs ms-0">
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'team' %}active{% endif %}"
+                   href="{{ url_for('manager.dashboard') }}">
+                    <i class="bi bi-people me-1"></i>Team Status
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'timesheets' %}active{% endif %}"
+                   href="{{ url_for('manager.timesheets') }}">
+                    <i class="bi bi-calendar-check me-1"></i>Timesheets
+                    {% if pending_timesheets > 0 %}
+                    <span class="badge bg-danger ms-1">{{ pending_timesheets }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'leaves' %}active{% endif %}"
+                   href="{{ url_for('manager.leaves') }}">
+                    <i class="bi bi-calendar-x me-1"></i>Leave Requests
+                    {% if pending_leaves > 0 %}
+                    <span class="badge bg-danger ms-1">{{ pending_leaves }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {% if active_tab == 'employees' %}active{% endif %}"
+                   href="{{ url_for('manager.employees') }}">
+                    <i class="bi bi-person-lines-fill me-1"></i>All Employees
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card-body p-0">
+
+        <!-- Team Status Tab -->
+        {% if active_tab == 'team' and team_status %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Employee</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Today's Hours</th>
+                        <th>Annual Leave</th>
+                        <th>Sick Leave</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in team_status %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;border-radius:50%;
+                                            background:#1D9E75;color:#fff;
+                                            display:flex;align-items:center;
+                                            justify-content:center;font-weight:700;
+                                            font-size:0.85rem;flex-shrink:0;">
+                                    {{ item.user.full_name[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-semibold" style="font-size:0.9rem;">
+                                        {{ item.user.full_name }}
+                                    </div>
+                                    <div class="text-muted" style="font-size:0.78rem;">
+                                        {{ item.user.email }}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="font-size:0.88rem;">{{ item.user.department }}</td>
+                        <td>
+                            {% if item.clocked_in %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-circle-fill me-1"
+                                       style="font-size:0.5rem;"></i>Clocked In
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">Clocked Out</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-semibold">{{ item.today_hours }}h</span>
+                        </td>
+                        <td>{{ item.user.annual_leave_balance }} days</td>
+                        <td>{{ item.user.sick_leave_balance }} days</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif active_tab == 'team' %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-people" style="font-size:3rem;"></i>
+            <p class="mt-3">No employees found.</p>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-2"></i>Add Employee
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Timesheets Tab -->
+        {% if active_tab == 'timesheets' %}
+        {% if pending_timesheets_list %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Employee</th>
+                        <th>Period</th>
+                        <th>Total Hours</th>
+                        <th>Submitted</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ts in pending_timesheets_list %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-semibold" style="font-size:0.9rem;">
+                                {{ ts.user.full_name }}
+                            </div>
+                            <div class="text-muted" style="font-size:0.78rem;">
+                                {{ ts.user.department }}
+                            </div>
+                        </td>
+                        <td style="font-size:0.88rem;">
+                            {{ ts.period_start.strftime('%d %b') }} —
+                            {{ ts.period_end.strftime('%d %b %Y') }}
+                        </td>
+                        <td><span class="fw-semibold">{{ ts.total_hours }}h</span></td>
+                        <td style="font-size:0.85rem;">
+                            {{ ts.submitted_on.strftime('%d %b %Y %H:%M')
+                               if ts.submitted_on else '—' }}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form method="POST"
+                                      action="{{ url_for('manager.approve_timesheet', ts_id=ts.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-success"
+                                            onclick="return confirm('Approve this timesheet?')">
+                                        <i class="bi bi-check-lg me-1"></i>Approve
+                                    </button>
+                                </form>
+                                <form method="POST"
+                                      action="{{ url_for('manager.reject_timesheet', ts_id=ts.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Reject this timesheet?')">
+                                        <i class="bi bi-x-lg me-1"></i>Reject
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-calendar-check" style="font-size:3rem;"></i>
+            <p class="mt-3">No pending timesheets at the moment.</p>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- Leave Requests Tab -->
+        {% if active_tab == 'leaves' %}
+        {% if pending_leaves_list %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Employee</th>
+                        <th>Type</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Days</th>
+                        <th>Reason</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for leave in pending_leaves_list %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-semibold" style="font-size:0.9rem;">
+                                {{ leave.user.full_name }}
+                            </div>
+                            <div class="text-muted" style="font-size:0.78rem;">
+                                {{ leave.user.department }}
+                            </div>
+                        </td>
+                        <td style="font-size:0.88rem;">{{ leave.leave_type }}</td>
+                        <td style="font-size:0.88rem;">
+                            {{ leave.start_date.strftime('%d %b %Y') }}
+                        </td>
+                        <td style="font-size:0.88rem;">
+                            {{ leave.end_date.strftime('%d %b %Y') }}
+                        </td>
+                        <td><span class="fw-semibold">{{ leave.days }}</span></td>
+                        <td style="font-size:0.82rem;color:#6c757d;max-width:150px;"
+                            class="text-truncate">
+                            {{ leave.reason or '—' }}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form method="POST"
+                                      action="{{ url_for('manager.approve_leave', leave_id=leave.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-success"
+                                            onclick="return confirm('Approve this leave request?')">
+                                        <i class="bi bi-check-lg me-1"></i>Approve
+                                    </button>
+                                </form>
+                                <form method="POST"
+                                      action="{{ url_for('manager.reject_leave', leave_id=leave.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Reject this leave request?')">
+                                        <i class="bi bi-x-lg me-1"></i>Reject
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-calendar-x" style="font-size:3rem;"></i>
+            <p class="mt-3">No pending leave requests at the moment.</p>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- All Employees Tab -->
+        {% if active_tab == 'employees' and all_employees %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Annual Leave</th>
+                        <th>Sick Leave</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in all_employees %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="width:36px;height:36px;border-radius:50%;
+                                            background:#378ADD;color:#fff;
+                                            display:flex;align-items:center;
+                                            justify-content:center;font-weight:700;
+                                            font-size:0.85rem;flex-shrink:0;">
+                                    {{ emp.full_name[0] }}
+                                </div>
+                                <span class="fw-semibold" style="font-size:0.9rem;">
+                                    {{ emp.full_name }}
+                                </span>
+                            </div>
+                        </td>
+                        <td style="font-size:0.85rem;">{{ emp.email }}</td>
+                        <td style="font-size:0.88rem;">{{ emp.department }}</td>
+                        <td>{{ emp.annual_leave_balance }} days</td>
+                        <td>{{ emp.sick_leave_balance }} days</td>
+                        <td>
+                            <span class="badge badge-approved">Active</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif active_tab == 'employees' %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-people" style="font-size:3rem;"></i>
+            <p class="mt-3">No employees found.</p>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-2"></i>Add Employee
+            </a>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

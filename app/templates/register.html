@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Add Employee{% endblock %}
+{% block page_title %}<i class="bi bi-person-plus me-2"></i>Add New Employee{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-person-plus me-2 text-primary"></i>
+                Register New Employee Account
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.register') }}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Full Name</label>
+                        <input type="text" name="full_name" class="form-control"
+                               placeholder="e.g. Tendai Moyo" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Email Address</label>
+                        <input type="email" name="email" class="form-control"
+                               placeholder="e.g. tendai@company.com" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Department</label>
+                        <select name="department" class="form-select" required>
+                            <option value="">-- Select department --</option>
+                            <option value="General">General</option>
+                            <option value="Finance">Finance</option>
+                            <option value="IT">IT</option>
+                            <option value="Operations">Operations</option>
+                            <option value="HR">HR</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Management">Management</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Role</label>
+                        <select name="role" class="form-select" required>
+                            <option value="employee">Employee</option>
+                            <option value="manager">Manager</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Password</label>
+                        <div class="input-group">
+                            <input type="password" name="password" id="passInput"
+                                   class="form-control"
+                                   placeholder="Set a password" required minlength="6">
+                            <button type="button" class="btn btn-outline-secondary"
+                                    onclick="togglePass()">
+                                <i class="bi bi-eye" id="passEye"></i>
+                            </button>
+                        </div>
+                        <div class="form-text">Minimum 6 characters.</div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-person-plus me-2"></i>Create Account
+                        </button>
+                        <a href="{{ url_for('manager.dashboard') }}"
+                           class="btn btn-outline-secondary px-4">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePass() {
+    const input = document.getElementById('passInput');
+    const icon  = document.getElementById('passEye');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+}
+</script>
+{% endblock %}
