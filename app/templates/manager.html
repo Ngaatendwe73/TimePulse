@@ -119,6 +119,12 @@
                         </td>
                         <td>{{ item.user.annual_leave_balance }} days</td>
                         <td>{{ item.user.sick_leave_balance }} days</td>
+                        <td>
+                            <a href="{{ url_for('manager.view_employee_tasks', user_id=item.user.id) }}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>View Tasks
+                            </a>
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -280,8 +286,9 @@
                         <th>Department</th>
                         <th>Annual Leave</th>
                         <th>Sick Leave</th>
-                        <th>Status</th>
-                    </tr>
+                            <th>Status</th>
+                            <th>Details</th>
+                        </tr>
                 </thead>
                 <tbody>
                     {% for emp in all_employees %}

@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}{{ emp.full_name }} — Tasks{% endblock %}
+{% block page_title %}
+    <i class="bi bi-person-lines-fill me-2"></i>{{ emp.full_name }}'s Weekly Activity
+{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card green">
+            <div class="stat-value">{{ clock_records | length }}</div>
+            <div class="stat-label"><i class="bi bi-calendar-check me-1"></i>Days attended</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card blue">
+            {% set total = namespace(hrs=0) %}
+            {% for r in clock_records %}{% set total.hrs = total.hrs + r.hours_worked %}{% endfor %}
+            <div class="stat-value">{{ "%.1f"|format(total.hrs) }}h</div>
+            <div class="stat-label"><i class="bi bi-clock me-1"></i>Total hours worked</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card amber">
+            <div class="stat-value">{{ tasks | length }}</div>
+            <div class="stat-label"><i class="bi bi-list-task me-1"></i>Tasks logged</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card red">
+            {% set task_hrs = namespace(val=0) %}
+            {% for t in tasks %}{% set task_hrs.val = task_hrs.val + t.hours %}{% endfor %}
+            <div class="stat-value">{{ task_hrs.val }}h</div>
+            <div class="stat-label"><i class="bi bi-bar-chart me-1"></i>Task hours logged</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Attendance -->
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-clock-history me-2 text-success"></i>
+                Attendance — {{ week_start.strftime('%d %b') }} to {{ week_end.strftime('%d %b %Y') }}
+            </div>
+            <div class="card-body p-0">
+                {% if clock_records %}
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Day</th>
+                            <th>In</th>
+                            <th>Out</th>
+                            <th>Hours</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in clock_records %}
+                        <tr>
+                            <td class="ps-4 fw-semibold" style="font-size:0.88rem;">
+                                {{ r.date.strftime('%a %d %b') }}
+                            </td>
+                            <td class="text-success fw-semibold" style="font-size:0.88rem;">
+                                {{ r.clock_in.strftime('%H:%M') if r.clock_in else '—' }}
+                            </td>
+                            <td class="text-danger fw-semibold" style="font-size:0.88rem;">
+                                {{ r.clock_out.strftime('%H:%M') if r.clock_out else '—' }}
+                            </td>
+                            <td class="fw-semibold">{{ r.hours_worked }}h</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-calendar-x" style="font-size:2rem;"></i>
+                    <p class="mt-2 mb-0" style="font-size:0.88rem;">No attendance records this week.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Tasks -->
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header py-3">
+                <i class="bi bi-list-task me-2 text-primary"></i>Tasks Worked On This Week
+            </div>
+            <div class="card-body p-0">
+                {% if tasks %}
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Date</th>
+                            <th>Task</th>
+                            <th>Project</th>
+                            <th>Hours</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for task in tasks %}
+                        <tr>
+                            <td class="ps-4" style="font-size:0.85rem;">
+                                {{ task.date.strftime('%a %d %b') }}
+                            </td>
+                            <td style="font-size:0.88rem;">{{ task.name }}</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {{ task.project }}
+                                </span>
+                            </td>
+                            <td class="fw-semibold">{{ task.hours }}h</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="ps-4 fw-bold">Total task hours</td>
+                            {% set t2 = namespace(val=0) %}
+                            {% for t in tasks %}{% set t2.val = t2.val + t.hours %}{% endfor %}
+                            <td class="fw-bold text-success">{{ t2.val }}h</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-clipboard-x" style="font-size:2rem;"></i>
+                    <p class="mt-2 mb-0" style="font-size:0.88rem;">No tasks logged this week.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{{ url_for('manager.dashboard') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+    </a>
+</div>
+{% endblock %}

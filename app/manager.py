@@ -150,3 +150,34 @@ def employees():
         pending_leaves=LeaveRequest.query.filter_by(status='pending').count(),
         active_tab='employees'
     )
+@manager.route('/manager/employee/<int:user_id>/tasks')
+@login_required
+@manager_required
+def view_employee_tasks(user_id):
+    from .models import Task, ClockRecord
+    from datetime import timedelta
+
+    emp = User.query.get_or_404(user_id)
+    today = date.today()
+    week_start = today - timedelta(days=today.weekday())
+    week_end   = week_start + timedelta(days=6)
+
+    tasks = Task.query.filter(
+        Task.user_id == user_id,
+        Task.date >= week_start,
+        Task.date <= week_end
+    ).order_by(Task.date).all()
+
+    clock_records = ClockRecord.query.filter(
+        ClockRecord.user_id == user_id,
+        ClockRecord.date >= week_start,
+        ClockRecord.date <= week_end
+    ).order_by(ClockRecord.date).all()
+
+    return render_template('employee_tasks.html',
+        emp=emp,
+        tasks=tasks,
+        clock_records=clock_records,
+        week_start=week_start,
+        week_end=week_end
+    )
